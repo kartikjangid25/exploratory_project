@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Scientific Calculator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card-bg: #ffffff;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --border-subtle: #e5e7eb;
+      --danger: #ef4444;
+      --shadow-soft: 0 15px 40px rgba(15, 23, 42, 0.08);
+      --btn-bg: #e5e7eb;
+      --btn-op: #e0f2fe;
+      --btn-op-text: #0369a1;
+      --btn-eq-bg: #2563eb;
+      --btn-eq-text: #ffffff;
+      --chat-user: #2563eb;
+      --chat-assistant: #e5e7eb;
+    }
+
+    body.dark-mode {
+      --bg: #020617;
+      --card-bg: #020617;
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+      --accent: #38bdf8;
+      --accent-soft: #0f172a;
+      --border-subtle: #1f2933;
+      --danger: #f97373;
+      --shadow-soft: 0 15px 40px rgba(0, 0, 0, 0.6);
+      --btn-bg: #111827;
+      --btn-op: #0f172a;
+      --btn-op-text: #7dd3fc;
+      --btn-eq-bg: #38bdf8;
+      --btn-eq-text: #020617;
+      --chat-user: #38bdf8;
+      --chat-assistant: #111827;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #e5e7eb, var(--bg));
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app-wrapper {
+      max-width: 1200px;
+      margin: 1.5rem auto;
+      padding: 1rem;
+    }
+
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .navbar-title {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .navbar-title h1 {
+      font-size: 1.6rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .navbar-title span {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .navbar-actions {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .pill {
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      border: 1px solid var(--border-subtle);
+      background-color: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(8px);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #22c55e, #a3e635);
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.18);
+    }
+
+    .theme-toggle {
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid var(--border-subtle);
+      padding: 0.35rem 0.8rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .theme-toggle:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.15);
+      background: #f9fafb;
+    }
+
+    .main-layout {
+      display: flex;
+      gap: 1rem;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.96));
+      border-radius: 18px;
+      padding: 1rem;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .panel h2 {
+      font-size: 1.05rem;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel h2 span {
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    /* Calculator Panel */
+    .calculator-panel {
+      max-width: 570px;
+    }
+
+    .calculator-display {
+      background: radial-gradient(circle at top left, #eff6ff, #f9fafb);
+      border-radius: 14px;
+      padding: 0.75rem 0.9rem;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+      margin-bottom: 0.6rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      min-height: 3.7rem;
+      overflow: hidden;
+    }
+
+    .expression-display {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+
+    .result-display {
+      font-size: 1.3rem;
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .calc-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.4rem;
+      gap: 0.5rem;
+    }
+
+    .deg-rad-toggle {
+      display: inline-flex;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      padding: 0.15rem;
+      background: rgba(15, 23, 42, 0.03);
+    }
+
+    .toggle-button {
+      border: none;
+      background: transparent;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+
+    .toggle-button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .calc-mode-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .calculator-buttons {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.4rem;
+      margin-top: 0.4rem;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 0.55rem 0.4rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background: var(--btn-bg);
+      color: var(--text-main);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.12);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.1s ease, filter 0.1s ease;
+      user-select: none;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px) scale(1.02);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.22);
+      filter: brightness(1.02);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.2);
+      filter: brightness(0.98);
+    }
+
+    .btn.op {
+      background: var(--btn-op);
+      color: var(--btn-op-text);
+      font-weight: 500;
+    }
+
+    .btn.control {
+      background: rgba(248, 250, 252, 1);
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    .btn.equals {
+      background: var(--btn-eq-bg);
+      color: var(--btn-eq-text);
+      font-weight: 600;
+      grid-column: span 2;
+    }
+
+    .btn.zero {
+      grid-column: span 2;
+    }
+
+    /* AI Panel */
+    .ai-panel {
+      max-width: 580px;
+    }
+
+    .ai-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .ai-panel-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .ai-example {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .ai-example code {
+      background: rgba(15, 23, 42, 0.05);
+      padding: 0.1rem 0.2rem;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    .chat-window {
+      flex: 1;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      padding: 0.6rem;
+      background: rgba(15, 23, 42, 0.02);
+      overflow-y: auto;
+      max-height: 260px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .chat-bubble {
+      max-width: 85%;
+      padding: 0.35rem 0.6rem;
+      border-radius: 14px;
+      font-size: 0.82rem;
+      line-height: 1.3;
+      display: inline-block;
+      position: relative;
+      word-break: break-word;
+    }
+
+    .chat-bubble.user {
+      align-self: flex-end;
+      background: var(--chat-user);
+      color: #f9fafb;
+      border-bottom-right-radius: 4px;
+    }
+
+    .chat-bubble.assistant {
+      align-self: flex-start;
+      background: var(--chat-assistant);
+      color: var(--text-main);
+      border-bottom-left-radius: 4px;
+    }
+
+    .chat-meta {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+
+    .ai-input-row {
+      display: flex;
+      margin-top: 0.5rem;
+      gap: 0.4rem;
+    }
+
+    .ai-input-row input {
+      flex: 1;
+      padding: 0.5rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      font-size: 0.85rem;
+      outline: none;
+      background: rgba(248, 250, 252, 0.9);
+    }
+
+    .ai-input-row input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.14);
+    }
+
+    .ai-input-row button {
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: white;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      box-shadow: 0 10px 20px rgba(37, 99, 235, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .ai-input-row button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(37, 99, 235, 0.4);
+      filter: brightness(1.03);
+    }
+
+    .ai-input-row button:active {
+      transform: translateY(0);
+      box-shadow: 0 5px 12px rgba(37, 99, 235, 0.4);
+      filter: brightness(0.98);
+    }
+
+    .history {
+      margin-top: 0.6rem;
+      padding-top: 0.5rem;
+      border-top: 1px dashed rgba(148, 163, 184, 0.6);
+    }
+
+    .history h3 {
+      font-size: 0.85rem;
+      margin-bottom: 0.3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: var(--text-muted);
+    }
+
+    .history h3 span {
+      font-size: 0.68rem;
+      padding: 0.05rem 0.4rem;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.04);
+      border: 1px dashed rgba(148, 163, 184, 0.6);
+    }
+
+    .history-list {
+      list-style: none;
+      max-height: 120px;
+      overflow-y: auto;
+      font-size: 0.76rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .history-item {
+      padding: 0.25rem 0.3rem;
+      border-radius: 10px;
+      background: rgba(248, 250, 252, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+    }
+
+    .history-item-type {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 0.15rem;
+    }
+
+    .history-item-main {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.3rem;
+    }
+
+    .history-question,
+    .history-expression {
+      font-weight: 500;
+    }
+
+    .history-answer {
+      font-weight: 400;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    .history-time {
+      margin-top: 0.1rem;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+
+    footer {
+      margin: 0.6rem auto 0.3rem;
+      width: 100%;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* Scrollbars */
+    .chat-window::-webkit-scrollbar,
+    .history-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .chat-window::-webkit-scrollbar-thumb,
+    .history-list::-webkit-scrollbar-thumb {
+      background-color: rgba(148, 163, 184, 0.7);
+      border-radius: 999px;
+    }
+
+    .chat-window::-webkit-scrollbar-track,
+    .history-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    @media (max-width: 900px) {
+      .main-layout {
+        flex-direction: column;
+      }
+      .app-wrapper {
+        margin-top: 0.75rem;
+      }
+      .panel {
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.25);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .navbar-title h1 {
+        font-size: 1.3rem;
+      }
+      .calculator-buttons {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .btn.zero,
+      .btn.equals {
+        grid-column: span 2;
+      }
+      .chat-window {
+        max-height: 220px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- Top Navbar -->
+    <header class="navbar">
+      <div class="navbar-title">
+        <h1>AI Scientific Calculator</h1>
+        <span>Calculate, Learn, Understand.</span>
+      </div>
+      <div class="navbar-actions">
+        <span class="pill">
+          <span class="pill-dot"></span>
+          Front-end only &middot; Ready for AI API
+        </span>
+        <button class="theme-toggle" type="button" onclick="toggleTheme()" id="theme-toggle-btn">
+          <span>🌗</span>
+          <span>Light / Dark</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="main-layout">
+      <!-- Scientific Calculator Panel -->
+      <section class="panel calculator-panel">
+        <div class="calc-top-row">
+          <h2>
+            Scientific Mode
+            <span>Buttons evaluate directly in your browser</span>
+          </h2>
+          <div>
+            <div class="calc-mode-label">Angle Mode</div>
+            <div class="deg-rad-toggle">
+              <button type="button" class="toggle-button active" id="deg-btn" onclick="setAngleMode(true)">DEG</button>
+              <button type="button" class="toggle-button" id="rad-btn" onclick="setAngleMode(false)">RAD</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="calculator-display">
+          <div class="expression-display" id="expression-display">0</div>
+          <div class="result-display" id="result-display">0</div>
+        </div>
+
+        <div class="calculator-buttons">
+          <!-- Row: Controls + parentheses -->
+          <button class="btn control" type="button" onclick="clearExpression()">AC</button>
+          <button class="btn control" type="button" onclick="deleteLastToken()">DEL</button>
+          <button class="btn control" type="button" onclick="appendAns()">Ans</button>
+          <button class="btn op" type="button" onclick="appendToExpression('(', '(')">(</button>
+          <button class="btn op" type="button" onclick="appendToExpression(')', ')')">)</button>
+
+          <!-- Row: Trig + logs -->
+          <button class="btn op" type="button" onclick="appendToExpression('sin(', 'sin(')">sin</button>
+          <button class="btn op" type="button" onclick="appendToExpression('cos(', 'cos(')">cos</button>
+          <button class="btn op" type="button" onclick="appendToExpression('tan(', 'tan(')">tan</button>
+          <button class="btn op" type="button" onclick="appendToExpression('log(', 'log(')">log</button>
+          <button class="btn op" type="button" onclick="appendToExpression('ln(', 'ln(')">ln</button>
+
+          <!-- Row: roots & powers -->
+          <button class="btn op" type="button" onclick="appendToExpression('√(', 'sqrt(')">√</button>
+          <button class="btn op" type="button" onclick="appendToExpression('^2', '^2')">x²</button>
+          <button class="btn op" type="button" onclick="appendToExpression('^', '^')">xʸ</button>
+          <button class="btn op" type="button" onclick="appendToExpression('π', 'PI')">π</button>
+          <button class="btn op" type="button" onclick="appendToExpression('e', 'E')">e</button>
+
+          <!-- Row: 7 8 9 ÷ % -->
+          <button class="btn" type="button" onclick="appendToExpression('7', '7')">7</button>
+          <button class="btn" type="button" onclick="appendToExpression('8', '8')">8</button>
+          <button class="btn" type="button" onclick="appendToExpression('9', '9')">9</button>
+          <button class="btn op" type="button" onclick="appendToExpression('÷', '/')">÷</button>
+          <button class="btn op" type="button" onclick="appendToExpression('%', '%')">%</button>
+
+          <!-- Row: 4 5 6 × - -->
+          <button class="btn" type="button" onclick="appendToExpression('4', '4')">4</button>
+          <button class="btn" type="button" onclick="appendToExpression('5', '5')">5</button>
+          <button class="btn" type="button" onclick="appendToExpression('6', '6')">6</button>
+          <button class="btn op" type="button" onclick="appendToExpression('×', '*')">×</button>
+          <button class="btn op" type="button" onclick="appendToExpression('-', '-')">−</button>
+
+          <!-- Row: 1 2 3 + -->
+          <button class="btn" type="button" onclick="appendToExpression('1', '1')">1</button>
+          <button class="btn" type="button" onclick="appendToExpression('2', '2')">2</button>
+          <button class="btn" type="button" onclick="appendToExpression('3', '3')">3</button>
+          <button class="btn op" type="button" onclick="appendToExpression('+', '+')">+</button>
+          <button class="btn" type="button" onclick="appendToExpression('.', '.')">.</button>
+
+          <!-- Row: 0, ., = -->
+          <button class="btn zero" type="button" onclick="appendToExpression('0', '0')">0</button>
+          <button class="btn equals" type="button" onclick="calculateResult()">=</button>
+        </div>
+      </section>
+
+      <!-- AI Assistant + History Panel -->
+      <section class="panel ai-panel">
+        <div class="ai-panel-header">
+          <div>
+            <h2>AI Math Assistant <span>Mock front-end &middot; Plug in your API later</span></h2>
+          </div>
+        </div>
+        <p class="ai-panel-subtitle">
+          Ask conceptual or step-by-step questions. Right now it uses a placeholder response.
+        </p>
+        <p class="ai-example">
+          Example questions:
+          <code>Solve 2x + 5 = 15</code>,
+          <code>Integrate x² dx</code>,
+          <code>Explain Pythagoras theorem</code>
+        </p>
+
+        <div class="chat-window" id="chat-window">
+          <div class="chat-bubble assistant">
+            Hi! 👋 I’m your AI Math Assistant placeholder.<br />
+            In the future, this area can connect to a real AI API to show
+            <strong>step-by-step</strong> solutions.
+            <div class="chat-meta">Assistant · Ready when you are</div>
+          </div>
+        </div>
+
+        <div class="ai-input-row">
+          <input
+            type="text"
+            id="ai-input"
+            placeholder="Ask any math question... (e.g., Solve 3x − 4 = 11)"
+            onkeydown="if(event.key==='Enter'){sendAIMessage();}"
+          />
+          <button type="button" onclick="sendAIMessage()">
+            Ask AI
+            <span>➜</span>
+          </button>
+        </div>
+
+        <div class="history">
+          <h3>
+            History
+            <span>Last few calculations & questions</span>
+          </h3>
+          <ul class="history-list" id="history-list"></ul>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      Created by a student as an AI calculator project. Front-end only &middot; Safely extend with your own AI backend.
+    </footer>
+  </div>
+
+  <script>
+    // ===========================
+    // Calculator Logic
+    // ===========================
+    let tokens = []; // Each token: { display: string, actual: string }
+    let lastAnswer = 0;
+    let isDegreeMode = true;
+
+    const expressionDisplayEl = document.getElementById("expression-display");
+    const resultDisplayEl = document.getElementById("result-display");
+    const historyListEl = document.getElementById("history-list");
+    const chatWindowEl = document.getElementById("chat-window");
+    const degBtn = document.getElementById("deg-btn");
+    const radBtn = document.getElementById("rad-btn");
+
+    /**
+     * Re-renders the expression on the calculator screen.
+     */
+    function renderExpression() {
+      const displayExpression = tokens.map((t) => t.display).join("");
+      expressionDisplayEl.textContent = displayExpression || "0";
+    }
+
+    /**
+     * Append a new token to the expression.
+     * @param {string} display - What the user sees on screen.
+     * @param {string} actual  - What is actually used in the JS expression.
+     */
+    function appendToExpression(display, actual) {
+      tokens.push({
+        display: display,
+        actual: actual ?? display,
+      });
+      renderExpression();
+    }
+
+    /**
+     * Clears expression and result.
+     */
+    function clearExpression() {
+      tokens = [];
+      lastAnswer = lastAnswer; // keep last answer for "Ans"
+      renderExpression();
+      resultDisplayEl.textContent = "0";
+    }
+
+    /**
+     * Deletes the last token (backspace).
+     */
+    function deleteLastToken() {
+      tokens.pop();
+      renderExpression();
+    }
+
+    /**
+     * Appends the previous answer to the expression.
+     */
+    function appendAns() {
+      if (lastAnswer === null || typeof lastAnswer === "undefined") return;
+      const ansStr = lastAnswer.toString();
+      appendToExpression("Ans", ansStr);
+    }
+
+    /**
+     * Builds the actual JS expression from tokens,
+     * applies some transformations (percent, powers, constants).
+     */
+    function buildEvalExpression() {
+      let expr = tokens.map((t) => t.actual).join("");
+      if (!expr.trim()) return "";
+
+      // Replace percentage: 50% => (50/100)
+      expr = expr.replace(/(\d+(\.\d+)?)%/g, "($1/100)");
+
+      // Replace caret power operator with JS exponentiation operator
+      expr = expr.replace(/\^/g, "**");
+
+      // Replace constants with Math constants
+      expr = expr.replace(/\bPI\b/g, "Math.PI");
+      expr = expr.replace(/\bE\b/g, "Math.E");
+
+      return expr;
+    }
+
+    /**
+     * Very basic sanitization: ensure only allowed characters are used.
+     * Since expression is built from buttons, this is more of an extra safety layer.
+     */
+    function isExpressionSafe(expr) {
+      const safePattern = /^[0-9+\-*/().,^%\sA-Za-z]*$/;
+      return safePattern.test(expr);
+    }
+
+    /**
+     * Calculates the result of the current expression.
+     * Uses a Function wrapper instead of raw eval and only
+     * allows tokens constructed from the calculator UI.
+     */
+    function calculateResult() {
+      const expr = buildEvalExpression();
+      if (!expr) return;
+
+      if (!isExpressionSafe(expr)) {
+        alert("Expression contains invalid characters.");
+        return;
+      }
+
+      try {
+        // Define helper functions that will be available to the expression:
+        const sin = (x) =>
+          Math.sin(isDegreeMode ? (x * Math.PI) / 180 : x);
+        const cos = (x) =>
+          Math.cos(isDegreeMode ? (x * Math.PI) / 180 : x);
+        const tan = (x) =>
+          Math.tan(isDegreeMode ? (x * Math.PI) / 180 : x);
+        const log = (x) => {
+          // log base 10
+          if (typeof Math.log10 === "function") return Math.log10(x);
+          return Math.log(x) / Math.LN10;
+        };
+        const ln = (x) => Math.log(x);
+        const sqrt = (x) => Math.sqrt(x);
+
+        // Build function in a safer context:
+        const fn = new Function(
+          "sin",
+          "cos",
+          "tan",
+          "log",
+          "ln",
+          "sqrt",
+          `"use strict"; return (${expr});`
+        );
+
+        let result = fn(sin, cos, tan, log, ln, sqrt);
+
+        if (typeof result === "number" && isFinite(result)) {
+          // Round gently for display
+          result = Math.round((result + Number.EPSILON) * 1e10) / 1e10;
+          resultDisplayEl.textContent = result;
+          lastAnswer = result;
+
+          const displayExpr = tokens.map((t) => t.display).join("");
+          addToHistory("calc", displayExpr, result.toString());
+        } else {
+          resultDisplayEl.textContent = "Error";
+        }
+      } catch (error) {
+        console.error("Evaluation error:", error);
+        resultDisplayEl.textContent = "Error";
+      }
+    }
+
+    /**
+     * Set angle mode: true = degree, false = radian.
+     */
+    function setAngleMode(isDeg) {
+      isDegreeMode = isDeg;
+      updateAngleToggleUI();
+    }
+
+    function updateAngleToggleUI() {
+      if (isDegreeMode) {
+        degBtn.classList.add("active");
+        radBtn.classList.remove("active");
+      } else {
+        degBtn.classList.remove("active");
+        radBtn.classList.add("active");
+      }
+    }
+
+    // ===========================
+    // AI Assistant (Mock) Logic
+    // ===========================
+
+    /**
+     * Adds a message bubble to the chat window.
+     * @param {"user"|"assistant"} type
+     * @param {string} text
+     */
+    function addChatMessage(type, text) {
+      const bubble = document.createElement("div");
+      bubble.className = `chat-bubble ${type}`;
+      bubble.innerText = text;
+
+      const meta = document.createElement("div");
+      meta.className = "chat-meta";
+      const time = new Date().toLocaleTimeString();
+      meta.textContent =
+        (type === "user" ? "You" : "Assistant (mock)") + " · " + time;
+
+      bubble.appendChild(document.createElement("br"));
+      bubble.appendChild(meta);
+
+      chatWindowEl.appendChild(bubble);
+      chatWindowEl.scrollTop = chatWindowEl.scrollHeight;
+    }
+
+    /**
+     * Called when the user presses "Ask AI" or hits Enter.
+     * Adds user message, gets a fake answer, and adds that.
+     */
+    function sendAIMessage() {
+      const inputEl = document.getElementById("ai-input");
+      const message = inputEl.value.trim();
+      if (!message) return;
+
+      // Show user message
+      addChatMessage("user", message);
+
+      // Get mock AI response
+      const response = getAIResponseMock(message);
+
+      // Show assistant response
+      addChatMessage("assistant", response);
+
+      // Save to history
+      addToHistory("ai", message, response);
+
+      inputEl.value = "";
+      inputEl.focus();
+    }
+
+    /**
+     * Simple mock AI logic for now.
+     * Later, you can replace this with a real API call.
+     */
+    function getAIResponseMock(userMessage) {
+      const lower = userMessage.toLowerCase();
+
+      if (lower.includes("pythagoras")) {
+        return (
+          "Pythagoras’ theorem states that in a right-angled triangle, " +
+          "the square of the hypotenuse is equal to the sum of the squares of the other two sides:\n" +
+          "c² = a² + b².\n\n" +
+          "You can use it to find any unknown side when the other two are known."
+        );
+      }
+
+      if (lower.includes("integrate") || lower.includes("∫")) {
+        return (
+          "To integrate x² dx:\n" +
+          "• Increase the power by 1 → x³\n" +
+          "• Divide by the new power → x³/3\n" +
+          "So, ∫ x² dx = x³/3 + C (where C is the constant of integration)."
+        );
+      }
+
+      if (lower.includes("=") || lower.includes("solve")) {
+        return (
+          "For a linear equation like 2x + 5 = 15, you can:\n" +
+          "1. Move constants to one side → 2x = 15 − 5 = 10\n" +
+          "2. Divide both sides by the coefficient of x → x = 10 / 2 = 5\n\n" +
+          "Try applying similar steps to your equation."
+        );
+      }
+
+      if (lower.includes("derivative") || lower.includes("differentiate")) {
+        return (
+          "General rule: for xⁿ, the derivative is n·xⁿ⁻¹.\n" +
+          "Example: d/dx (x³) = 3x².\n" +
+          "You can apply rules like product rule, quotient rule, and chain rule for more complex functions."
+        );
+      }
+
+      return (
+        "Here’s a general way to think about this:\n\n" +
+        "1) Identify what is given and what is unknown.\n" +
+        "2) Write the relevant formula or equation.\n" +
+        "3) Substitute the values carefully.\n" +
+        "4) Solve step by step, checking each move.\n\n" +
+        "In a real version of this project, an AI API could give you detailed, step-by-step solutions " +
+        "just like this but tailored exactly to your question."
+      );
+    }
+
+    // ===========================
+    // History Logic
+    // ===========================
+
+    /**
+     * Adds an item to the history list.
+     * @param {"calc"|"ai"} type
+     * @param {string} input
+     * @param {string} output
+     */
+    function addToHistory(type, input, output) {
+      const li = document.createElement("li");
+      li.className = "history-item";
+
+      const typeLabel = document.createElement("div");
+      typeLabel.className = "history-item-type";
+      typeLabel.textContent = type === "calc" ? "Calculator" : "AI Assistant";
+
+      const mainRow = document.createElement("div");
+      mainRow.className = "history-item-main";
+
+      const leftSpan = document.createElement("div");
+      leftSpan.className =
+        type === "calc" ? "history-expression" : "history-question";
+      leftSpan.textContent = input;
+
+      const rightSpan = document.createElement("div");
+      rightSpan.className = "history-answer";
+      rightSpan.textContent = output.length > 28 ? output.slice(0, 28) + "…" : output;
+
+      mainRow.appendChild(leftSpan);
+      mainRow.appendChild(rightSpan);
+
+      const timeDiv = document.createElement("div");
+      timeDiv.className = "history-time";
+      timeDiv.textContent = new Date().toLocaleTimeString();
+
+      li.appendChild(typeLabel);
+      li.appendChild(mainRow);
+      li.appendChild(timeDiv);
+
+      historyListEl.prepend(li);
+
+      // Keep history to a reasonable length
+      const maxItems = 20;
+      while (historyListEl.children.length > maxItems) {
+        historyListEl.removeChild(historyListEl.lastChild);
+      }
+    }
+
+    // ===========================
+    // Theme Toggle Logic
+    // ===========================
+
+    function toggleTheme() {
+      const body = document.body;
+      const btn = document.getElementById("theme-toggle-btn");
+      body.classList.toggle("dark-mode");
+      const isDark = body.classList.contains("dark-mode");
+      btn.innerHTML = isDark
+        ? "🌞<span> Light Mode</span>"
+        : "🌗<span> Light / Dark</span>";
+    }
+
+    // Initialize (just to be safe)
+    renderExpression();
+    updateAngleToggleUI();
+  </script>
+</body>
+</html>
